@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { HOTSPOTS } from "../assets/data/hotspots.js";
 import { BY_ID } from "../assets/data/components.js";
+import { richText } from "../assets/utils.js";
 
 test("there are 38 hotspots", () => {
   assert.equal(HOTSPOTS.length, 38);
@@ -65,13 +66,24 @@ test("every component with hotspots has at least one front-facing point", () => 
   }
 });
 
-test("Latin terms in detail copy are direction-isolated for RTL", () => {
-  // qa/science-review.md:41 — bare Latin inside Persian prose renders scrambled.
+test("detail copy is plain text, never markup", () => {
+  // Direction isolation has exactly one owner: richText() at render time.
+  // Hand-written <bdi> in the data would be escaped by richText and rendered
+  // as visible tag text, so the data layer must stay markup-free.
   for (const point of HOTSPOTS) {
-    const withoutBdi = point.detail.replace(/<bdi[^>]*>.*?<\/bdi>/g, "");
-    const strayLatin = withoutBdi.match(/[A-Za-z]{2,}/g);
-    assert.equal(strayLatin, null,
-      `${point.id} has unwrapped Latin: ${strayLatin?.join(", ")}`);
+    assert.ok(!/[<>]/.test(point.detail), `${point.id} contains markup: ${point.detail}`);
+  }
+});
+
+test("no Latin survives outside a bdi element after rendering", () => {
+  // qa/science-review.md:41 — bare Latin inside Persian prose renders scrambled.
+  // Asserted by elimination rather than by term, because richText correctly
+  // keeps a charge with its ion: "Ca²⁺" is one isolated run, not "Ca" plus stray
+  // superscripts.
+  for (const point of HOTSPOTS) {
+    const outside = richText(point.detail).replace(/<bdi[^>]*>.*?<\/bdi>/g, "");
+    const stray = outside.match(/[A-Za-z]{2,}/g);
+    assert.equal(stray, null, `${point.id} leaves Latin unisolated: ${stray?.join(", ")}`);
   }
 });
 

@@ -16,7 +16,11 @@
 [[headers]]
   for = "/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; img-src data: blob:; font-src data:; connect-src 'none'; media-src data: blob:; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'"
+    # style-src MUST include 'self': app.css is an external stylesheet now, and
+    # a response header CSP is enforced alongside the meta tag with the
+    # stricter of the two winning. Without 'self' here the deployed site loads
+    # completely unstyled while localhost looks fine.
+    Content-Security-Policy = "default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src data: blob:; font-src data:; connect-src 'none'; media-src data: blob:; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "no-referrer"
     X-Frame-Options = "DENY"

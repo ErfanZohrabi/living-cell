@@ -34,8 +34,10 @@
 
 #### نمای سلول
 
-- صحنهٔ <bdi dir="ltr" lang="en">SVG</bdi> درون‌خطی و شماتیک با پرسپکتیو مفهومی؛ چرخش با کشیدن، بزرگ‌نمایی با چرخ ماوس یا دو انگشت.
-- نوار ابزار: **چرخش خودکار**، **بزرگ‌نمایی گام‌به‌گام**، **جداسازی** ساختار انتخاب‌شده، **نمای برش**، **لایه‌ها**، **مقایسه** و **بازنشانی نما**.
+- صحنهٔ <bdi dir="ltr" lang="en">SVG</bdi> درون‌خطی و شماتیک با پرسپکتیو مفهومی؛ چرخش با کشیدن، بزرگ‌نمایی با <bdi dir="ltr" lang="en">Ctrl/⌘</bdi> + چرخ ماوس یا با دو انگشت. چرخ ماوس به‌تنهایی صفحه را می‌پیمایَد و نما را دست‌نخورده می‌گذارد.
+- نوار ابزار: **چرخش خودکار**، **بزرگ‌نمایی گام‌به‌گام**، **جداسازی** ساختار انتخاب‌شده، **نمای برش**، **تمام‌صفحه**، **لایه‌ها**، **مقایسه** و **بازنشانی نما**.
+- **نمای تمام‌صفحه** برای تدریس و ویدئوپروژکتور: سلول تمام پنجره را می‌گیرد و با کلید <bdi dir="ltr" lang="en">Escape</bdi> بسته می‌شود. در این حالت مساحت سلول نزدیک به **۴٫۸ برابر** نمای پیش‌فرض پیشین است.
+- **جمع‌کردن کتابخانه به نوار باریک** روی نمایشگرهای بزرگ، که پهنای آزادشده مستقیماً به سلول می‌رسد (نزدیک به **۲٫۱ برابر** مساحت).
 - پنج لایهٔ قابل خاموش‌وروشن‌کردن: غشا و زمینهٔ سیتوپلاسم، اندامک‌ها، اسکلت سلولی، مجتمع‌های مولکولی، انتقال و ذرات فرایند.
 - **۳۸ نقطهٔ توضیحی شماره‌دار** با چیدمان ضدتداخل؛ نقاطی که با چرخش به پشت صحنه می‌روند غیرفعال و از دسترس صفحه‌خوان خارج می‌شوند.
 - **پنل مقایسه**: دو ساختار در دو ستون، از نظر ابعاد، غشا و ترکیب، نقش اصلی و پویایی.
@@ -121,6 +123,25 @@ python3 -m http.server 8000
 
 <bdi dir="ltr" lang="en">HTML</bdi> + <bdi dir="ltr" lang="en">CSS</bdi> + جاوااسکریپت خالص با ماژول‌های <bdi dir="ltr" lang="en">ES</bdi>. بدون چارچوب، بدون وابستگی، بدون بسته‌ساز و بدون مرحلهٔ ساخت. صحنهٔ سلول <bdi dir="ltr" lang="en">SVG</bdi> درون‌خطی است و حرکت با <bdi dir="ltr" lang="en">requestAnimationFrame</bdi> اجرا می‌شود.
 
+ساختار پوشه‌ها:
+
+| مسیر | نقش |
+|---|---|
+| `index.html` | پوستهٔ صفحه و صحنهٔ <bdi dir="ltr" lang="en">SVG</bdi> |
+| `assets/app.css` | همهٔ شیوه‌نامه |
+| `assets/data/` | دادهٔ ۲۴ ساختار، ۳۸ نقطه، و چهار فرایند |
+| `assets/state.js` | خواندن، اعتبارسنجی و ذخیرهٔ وضعیت |
+| `assets/utils.js` | توابع خالص، از جمله جداسازی جهت متن |
+| `assets/main.js` | رابط کاربری و رویدادها |
+| `tests/` | آزمون‌ها با <bdi dir="ltr" lang="en">node --test</bdi>، بدون وابستگی |
+
+آزمون‌ها را با این فرمان اجرا کنید:
+
+<pre dir="ltr"><code>npm test
+</code></pre>
+
+آزمون‌ها فقط ماژول‌های خالص را پوشش می‌دهند: یکپارچگی داده، اعتبارسنجی وضعیت ذخیره‌شده، درستی جداسازی جهت متن، و ادعاهای علمی متن فارسی. درستی تصویر و چیدمان به‌صورت دستی و بر پایهٔ `qa/science-review.md` بررسی می‌شود.
+
 ### پروانه
 
 کد تحت پروانهٔ <bdi dir="ltr" lang="en">MIT</bdi> منتشر می‌شود؛ فایل `LICENSE` را ببینید. محتوای علمی و متن‌های فارسی **آموزشی** هستند: برای تدریس و مطالعه آزادانه استفاده کنید، اما مبنای تشخیص، درمان یا استناد پژوهشی قرار ندهید.
@@ -156,8 +177,10 @@ Built for **secondary-school and first-year undergraduate biology students**, an
 
 #### The viewer
 
-- Inline SVG schematic scene with a conceptual 3D perspective; drag to rotate, wheel or two-finger pinch to zoom.
-- Toolbar: **auto-rotate**, **stepped zoom**, **isolate** the selected structure, **section view**, **layers**, **compare**, **reset view**.
+- Inline SVG schematic scene with a conceptual 3D perspective; drag to rotate, **Ctrl/⌘ + wheel** or two-finger pinch to zoom. Plain wheel scrolls the page and leaves the view untouched.
+- Toolbar: **auto-rotate**, **stepped zoom**, **isolate** the selected structure, **section view**, **focus mode**, **layers**, **compare**, **reset view**.
+- **Focus mode** for teaching and projection: the cell fills the whole window, `Escape` exits. Cell area is roughly **4.8×** the previous default view.
+- **Collapse the library to an icon rail** on wide screens; the reclaimed width goes straight to the cell (roughly **2.1×** the area).
 - Five toggleable layers: membrane & cytoplasm ground, organelles, cytoskeleton, molecular complexes, transport particles.
 - **38 numbered hotspots** with collision-avoiding placement; hotspots that rotate to the far side are disabled and hidden from assistive technology.
 - **Compare panel**: two structures side by side across dimensions, membrane & composition, primary role, and dynamics.
@@ -244,6 +267,24 @@ npx netlify-cli deploy --dir . --prod
 ### Tech
 
 HTML, CSS and vanilla JavaScript using ES modules. No framework, no dependencies, no bundler, no build step. The cell scene is inline SVG; motion runs on `requestAnimationFrame`.
+
+| Path | Responsibility |
+|---|---|
+| `index.html` | Page shell and the inline SVG scene |
+| `assets/app.css` | All styles |
+| `assets/data/` | The 24 structures, 38 hotspots, and four processes |
+| `assets/state.js` | Reading, validating, and persisting state |
+| `assets/utils.js` | Pure helpers, including RTL direction isolation |
+| `assets/main.js` | UI rendering and event wiring |
+| `tests/` | `node --test`, zero dependencies |
+
+Run the tests with:
+
+```bash
+npm test
+```
+
+Tests cover the pure modules only: data integrity, saved-state validation, RTL direction isolation, and the science-review content claims in the Persian copy. Illustration accuracy and layout are verified manually against `qa/science-review.md`.
 
 ### Licence
 

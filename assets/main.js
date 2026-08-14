@@ -17,6 +17,28 @@ const qsa = (s, root = document) => [...root.querySelectorAll(s)];
 
 function persist() { writeState(localStorage, state); }
 
+// ---- Icon rail and focus mode ----
+// State lives on #app as data attributes; CSS keys off those alone, so the
+// layout has no second source of truth to drift from.
+const isFocusMode = () => qs("#app").dataset.focus === "true";
+
+function setRailCollapsed(collapsed) {
+  qs("#app").dataset.rail = collapsed ? "collapsed" : "expanded";
+  const toggle = qs('[data-testid="rail-toggle"]');
+  toggle.setAttribute("aria-expanded", String(!collapsed));
+  toggle.setAttribute("aria-label", collapsed ? "باز کردن کتابخانهٔ اجزا" : "جمع کردن کتابخانه به نوار باریک");
+  updateHotspots();
+}
+
+function setFocusMode(on) {
+  qs("#app").dataset.focus = String(on);
+  const button = qs('[data-testid="tool-focus"]');
+  button.setAttribute("aria-pressed", String(on));
+  button.setAttribute("aria-label", on ? "خروج از نمای تمام‌صفحه" : "نمای تمام‌صفحهٔ سلول");
+  announce(on ? "نمای تمام‌صفحه باز شد؛ برای خروج کلید Escape را بزنید" : "نمای تمام‌صفحه بسته شد");
+  requestAnimationFrame(updateHotspots);
+}
+
 "use strict";
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -630,7 +652,7 @@ document.addEventListener("keydown",event=>{
     if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
   }
   if(event.key!=="Escape")return;
-  if(state.modal)closeModal();else if(state.drawerOpen)closeLibrary();else if(state.compareOpen)closeCompare();else if(state.callout)closeCallout();else if(state.layersOpen){state.layersOpen=false;updateControls();setTimeout(()=>qs('[data-testid="tool-layers"]')?.focus(),0);}else if(quiz?.active)exitQuiz(true);
+  if(state.modal)closeModal();else if(state.drawerOpen)closeLibrary();else if(state.compareOpen)closeCompare();else if(state.callout)closeCallout();else if(state.layersOpen){state.layersOpen=false;updateControls();setTimeout(()=>qs('[data-testid="tool-layers"]')?.focus(),0);}else if(quiz?.active)exitQuiz(true);else if(isFocusMode()){setFocusMode(false);qs('[data-testid="tool-focus"]').focus();}
 });
 document.addEventListener("visibilitychange",()=>{lastFrame=performance.now();});
 window.addEventListener("beforeunload",persist);
@@ -642,3 +664,11 @@ renderAll();
 syncDrawerAccessibility();
 updateSimulationVisual();
 requestAnimationFrame(animationFrame);
+
+// ---- Rail and focus wiring ----
+qs("#app").dataset.rail = "expanded";
+qs("#app").dataset.focus = "false";
+qs('[data-testid="rail-toggle"]').addEventListener("click", () => {
+  setRailCollapsed(qs("#app").dataset.rail !== "collapsed");
+});
+qs('[data-testid="tool-focus"]').addEventListener("click", () => setFocusMode(!isFocusMode()));

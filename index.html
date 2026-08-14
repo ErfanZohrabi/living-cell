@@ -51,6 +51,9 @@
       <aside class="panel library-panel" id="libraryPanel" data-testid="library-drawer" data-open="false" aria-label="کتابخانهٔ اجزای سلول">
         <div class="panel-heading">
           <div><h2>کتابخانهٔ اجزا</h2><span class="panel-kicker" id="componentCount">۰ ساختار</span></div>
+          <button class="rail-toggle" type="button" data-testid="rail-toggle" aria-expanded="true" aria-controls="libraryPanel" aria-label="جمع کردن کتابخانه به نوار باریک">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6 15 12 9 18"></path></svg>
+          </button>
           <button class="close-button drawer-close" type="button" data-testid="library-close" aria-label="بستن کتابخانه">✕</button>
         </div>
         <div class="library-controls">
@@ -86,6 +89,9 @@
           </button>
           <button class="tool-button" type="button" data-testid="tool-section" aria-pressed="false" aria-label="نمای برش سلولی">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 4v16M12 4a8 8 0 0 1 0 16"></path></svg><span>برش</span>
+          </button>
+          <button class="tool-button" type="button" data-testid="tool-focus" aria-pressed="false" aria-label="نمای تمام‌صفحهٔ سلول">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path></svg><span>تمام‌صفحه</span>
           </button>
           <button class="tool-button" type="button" data-testid="tool-layers" aria-pressed="false" aria-expanded="false" aria-label="لایه‌های زیستی">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 8 8-4 8 4-8 4-8-4Z"></path><path d="m4 12 8 4 8-4M4 16l8 4 8-4"></path></svg><span>لایه‌ها</span>

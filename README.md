@@ -112,13 +112,6 @@ python3 -m http.server 8000
 
 هیچ نصبی، هیچ وابستگی‌ای و هیچ مرحلهٔ ساختی لازم نیست.
 
-### انتشار روی <bdi dir="ltr" lang="en">Netlify</bdi>
-
-فایل `netlify.toml` در ریشهٔ مخزن، پوشهٔ ریشه را به‌عنوان سایت ایستا منتشر می‌کند، فرمان ساخت ندارد و سرایندهای امنیتی هم‌تراز با سیاست امنیت محتوای خود برنامه را می‌فرستد. کافی است مخزن را به <bdi dir="ltr" lang="en">Netlify</bdi> وصل کنید، یا:
-
-<pre dir="ltr"><code>npx netlify-cli deploy --dir . --prod
-</code></pre>
-
 ### فناوری
 
 <bdi dir="ltr" lang="en">HTML</bdi> + <bdi dir="ltr" lang="en">CSS</bdi> + جاوااسکریپت خالص با ماژول‌های <bdi dir="ltr" lang="en">ES</bdi>. بدون چارچوب، بدون وابستگی، بدون بسته‌ساز و بدون مرحلهٔ ساخت. صحنهٔ سلول <bdi dir="ltr" lang="en">SVG</bdi> درون‌خطی است و حرکت با <bdi dir="ltr" lang="en">requestAnimationFrame</bdi> اجرا می‌شود.

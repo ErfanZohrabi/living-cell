@@ -1,0 +1,11 @@
+# macOS
+.DS_Store
+
+# Brainstorming companion scratch
+.superpowers/
+
+# Netlify
+.netlify/
+
+# Node
+node_modules/

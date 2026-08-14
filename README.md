@@ -66,6 +66,9 @@
 | اندوسیتوز و بازیافت | ۱۸ ثانیه |
 | ساخت <bdi dir="ltr" lang="en">ATP</bdi> در میتوکندری | ۱۲ ثانیه |
 
+- **سلول همیشه زنده است.** یک موتور پیوسته، محموله‌ها را روی گرافی از اندامک‌ها و مسیرهای بزیه جابه‌جا می‌کند؛ شش فرایند هم‌زمان اجرا می‌شوند: ترشح، اندوسیتوز و بازیافت، تأمین <bdi dir="ltr" lang="en">ATP</bdi>، اتوفاژی، تجزیه و ذخیرهٔ لیپید.
+- **ظرفیت اندامک واقعی است:** محموله پشت اندامک پر صف می‌کشد.
+- پخش و مکث «روایت» و «تمرکز روی یک فرایند» را کنترل می‌کنند، نه زنده‌بودن سلول را.
 - پخش، مکث، بازنشانی، پیمایش دستی و سرعت ۰٫۵× تا ۴×.
 - هر فریم فقط تابع زمان است؛ بنابراین مکث و پیمایش دقیقاً همان وضعیت را بازمی‌سازد.
 - برچسب مرحله در هر لحظه نشان می‌دهد کجای مسیر هستید، و هر فرایند «هشدار دقت» مخصوص خود را دارد.
@@ -202,6 +205,9 @@ Built for **secondary-school and first-year undergraduate biology students**, an
 | Endocytosis and recycling | 18 s |
 | ATP synthesis in the mitochondrion | 12 s |
 
+- **The cell is always alive.** A continuous engine moves cargo across a graph of organelle sites joined by bézier routes; six processes run concurrently: secretion, endocytosis with recycling, ATP supply, autophagy, degradation, and lipid storage.
+- **Organelle capacity is real:** cargo queues at a full compartment.
+- Play/pause drives the narration and the process spotlight, not whether the cell lives.
 - Play, pause, reset, manual scrubbing, and 0.5×–4× speed.
 - Every frame is a pure function of time, so pausing and scrubbing reproduce exactly the same state.
 - A milestone label always states where along the route you are, and each process carries its own accuracy caveat.

@@ -325,6 +325,9 @@ function updateSimulationVisual(){
 }
 function setPlaying(value,notify=true){
   state.playing=Boolean(value);lastFrame=performance.now();updateControls();persist();
+  // Repaint immediately so the process spotlight applies on the click rather
+  // than on the next animation frame.
+  updateSimulationVisual();
   if(notify){const text=state.playing?"شبیه‌سازی پخش شد":"شبیه‌سازی مکث شد";toast(text);announce(text);}
 }
 function startScenario(id,play=true,reset=true){

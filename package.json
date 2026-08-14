@@ -1,0 +1,10 @@
+{
+  "name": "living-cell",
+  "version": "1.0.0",
+  "description": "سلول زنده — interactive animal cell explorer",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\""
+  }
+}

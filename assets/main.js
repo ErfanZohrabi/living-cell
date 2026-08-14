@@ -629,7 +629,16 @@ viewer.addEventListener("pointermove",event=>{
 function endPointer(event){pointers.delete(event.pointerId);if(!pointers.size){persist();setTimeout(()=>state.dragMoved=false,0);}else if(pointers.size===1){const p=[...pointers.values()][0];gesture={x:p.x,y:p.y,rotation:state.rotation,tilt:state.tilt};}}
 viewer.addEventListener("pointerup",endPointer);viewer.addEventListener("pointercancel",endPointer);
 viewer.addEventListener("click",event=>{if(state.dragMoved){event.preventDefault();event.stopPropagation();}},true);
-viewer.addEventListener("wheel",event=>{event.preventDefault();state.zoom=clamp(state.zoom+(event.deltaY<0?.1:-.1),.68,2.2);updateWorld();persist();},{passive:false});
+// Plain wheel must scroll the PAGE. Previously this swallowed every wheel
+// event over the canvas, so scrolling past the cell trapped the user and
+// silently ratcheted the zoom instead. ctrl/meta+wheel is the conventional
+// zoom gesture and is what a trackpad pinch already emits.
+viewer.addEventListener("wheel",event=>{
+  if(!event.ctrlKey&&!event.metaKey)return;
+  event.preventDefault();
+  state.zoom=clamp(state.zoom+(event.deltaY<0?.1:-.1),.68,2.2);
+  updateWorld();persist();
+},{passive:false});
 viewer.addEventListener("keydown",event=>{
   if(event.target!==viewer)return;
   if(event.key==="ArrowLeft"){state.rotation-=8;event.preventDefault();}

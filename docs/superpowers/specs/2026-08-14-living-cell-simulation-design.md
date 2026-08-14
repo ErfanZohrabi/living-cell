@@ -127,6 +127,11 @@ the point). Otherwise it dwells, is transformed, and is dispatched onto an outgo
 | Endocytosis | plasma membrane → early endosome → recycle to membrane **or** → lysosome |
 | ATP production | mitochondrion emits ATP quanta, consumed by loaded nodes |
 | Autophagy | stressed mitochondrion → autophagosome → lysosome |
+
+A mitochondrion becomes "stressed" on a low fixed hazard rate (roughly one event per 45 s of
+simulated time, one at a time). There is no user-facing stress control — perturbation controls were
+explicitly deferred — but the mechanism exists so autophagy has an honest trigger rather than
+firing at random.
 | Lipid storage | smooth ER → lipid droplet |
 | Degradation | cytosolic protein → proteasome |
 
@@ -234,7 +239,22 @@ Rendering, layout, and scientific illustration accuracy are verified manually ag
    No build step; the site is static. `netlify.toml` sets the publish directory and security
    headers mirroring the document CSP.
 
-## 12. Risks
+## 12. Phasing
+
+This specification is larger than one sitting. Implementation proceeds in five phases, each of
+which leaves the application working and committable:
+
+| Phase | Content | Verifiable by |
+|---|---|---|
+| 1 | Module split — code extracted verbatim, no behaviour change. Rename to سلول زنده. | App behaves identically to the baseline commit. |
+| 2 | Desktop layout (Option C) and scene legibility. | Cell renders ~980×645; focus mode fills the viewport. |
+| 3 | Defect fixes and full `qa/science-review.md` completion. | Every checklist box verified and ticked or annotated. |
+| 4 | Simulation engine — graph, routes, agents, renderer. | `node --test` passes; cell is continuously alive. |
+| 5 | Tours migration, README, Farsi report, deploy. | Site live on Netlify; repo on GitHub. |
+
+Phase 1 must land before Phase 4. Phases 2 and 3 are independent of each other and of the engine.
+
+## 13. Risks
 
 | Risk | Mitigation |
 |---|---|

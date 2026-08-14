@@ -1,0 +1,34 @@
+# سلول زنده / Living Cell — Netlify configuration.
+# Static site: the repository root is published as authored. There is no build
+# step, no bundler, and no dependencies.
+
+[build]
+  publish = "."
+  command = ""
+
+# Security headers. The Content-Security-Policy mirrors the meta tag in
+# index.html, with one deliberate difference: scripts are loaded as ES modules
+# from the site itself, so script-src is 'self' rather than 'unsafe-inline'.
+# style-src keeps 'unsafe-inline' because hotspots and callouts are positioned
+# with style attributes written through innerHTML.
+# connect-src 'none' and form-action 'none' keep the app fully offline: it
+# cannot make a network request or submit a form.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; img-src data: blob:; font-src data:; connect-src 'none'; media-src data: blob:; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    X-Frame-Options = "DENY"
+
+# X-Content-Type-Options: nosniff is set above, so ES module scripts must be
+# served with an exact JavaScript MIME type or the browser will refuse them.
+[[headers]]
+  for = "/*.js"
+  [headers.values]
+    Content-Type = "text/javascript; charset=utf-8"
+
+[[headers]]
+  for = "/*.mjs"
+  [headers.values]
+    Content-Type = "text/javascript; charset=utf-8"

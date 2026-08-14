@@ -2,6 +2,9 @@ import { COMPONENTS, RELATED, BY_ID } from "./data/components.js";
 import { HOTSPOTS } from "./data/hotspots.js";
 import { SCENARIOS, SCENARIO_PERIODS } from "./data/scenarios.js";
 import { readState, writeState, DEFAULTS, DEFAULT_LAYERS } from "./state.js";
+import { createSimulation } from "./engine/simulation.js";
+import { renderAgents, renderRoutes } from "./engine/render.js";
+import { PROCESS_LABELS } from "./data/pathways.js";
 import {
   clamp, fract, smooth, span, lerp, faNum, normalize, escapeHTML, richText,
   formatTime, qbez, shuffle
@@ -16,7 +19,6 @@ const qs = (s, root = document) => root.querySelector(s);
 const qsa = (s, root = document) => [...root.querySelectorAll(s)];
 
 function persist() { writeState(localStorage, state); }
-
 // ---- Icon rail and focus mode ----
 // State lives on #app as data attributes; CSS keys off those alone, so the
 // layout has no second source of truth to drift from.
@@ -43,6 +45,23 @@ function setFocusMode(on) {
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const mobileQuery = matchMedia("(max-width: 900px)");
+
+// ---- The living cell ----
+// The engine runs continuously. Play/pause and the scrubber drive the Persian
+// narration and the spotlight, NOT whether the cell is alive — that was the
+// point of replacing the four scripted animations.
+const simulation = createSimulation({ small: mobileQuery.matches });
+simulation.prime();
+mobileQuery.addEventListener("change", event => simulation.setBudget(event.matches));
+
+// The four authored scenarios map onto engine processes. "transport" (diffusion,
+// channels, pumps) is deliberately unmapped: the engine models cargo routing,
+// not solute movement, so spotlighting one process there would misrepresent it.
+const SCENARIO_PROCESS = { protein: "protein", transport: null, endocytosis: "endocytosis", atp: "atp" };
+
+let engineHalted = false;
+const engineShouldRun = () =>
+  !engineHalted && !document.hidden && !quiz?.active && !reducedMotion.matches;
 
 const persisted=readState(localStorage,SCENARIO_PERIODS,reducedMotion.matches);
 const state={...persisted,playing:false,isolated:false,sectioned:false,layersOpen:false,compareOpen:false,compareId:"mitochondrion",query:"",savedOnly:false,callout:null,drawerOpen:false,modal:null,dragMoved:false};
@@ -287,94 +306,20 @@ function milestoneFor(scenario,u){
   scenario.milestones.forEach(([at,text])=>{if(u>=at)label=text;});
   return label;
 }
-function dot(x,y,r,color,opacity=1,extra=""){return `<circle cx="${Number(x).toFixed(2)}" cy="${Number(y).toFixed(2)}" r="${r}" fill="${color}" opacity="${opacity}" ${extra}></circle>`;}
-
-function proteinVisual(u){
-  const er={x:270,y:315},cis={x:650,y:275},trans={x:780,y:335},pm={x:870,y:208},extra={x:922,y:150};
-  let pos=er, label="mRNA";
-  if(u<.16){pos=qbez({x:410,y:510},{x:330,y:430},er,span(u,.02,.16));label="mRNA + ریبوزوم";}
-  else if(u<.53){pos={x:270+12*Math.sin(u*45),y:315};label="زنجیرهٔ نوپا";}
-  else if(u<.72){pos=qbez(er,{x:500,y:20},cis,span(u,.53,.72));label="وزیکول ER → cis";}
-  else if(u<.82){pos=qbez(cis,{x:715,y:300},trans,span(u,.72,.82));label="اصلاح در گلژی";}
-  else if(u<.95){pos=qbez(trans,{x:842,y:260},pm,span(u,.82,.95));label="وزیکول ترشحی";}
-  else{pos=qbez(pm,{x:900,y:175},extra,span(u,.95,.99));label="برون‌ریزی";}
-  const beads=Array.from({length:Math.floor(14*span(u,.16,.38))},(_,i)=>dot(286+i*7,322+Math.sin(i)*9,3.5,"#f3c969",.9)).join("");
-  return `<g aria-label="مسیر شماتیک ترشح پروتئین"><path d="M270 315Q500 20 650 275Q720 310 780 335Q845 260 870 208" fill="none" stroke="#f0c77d" stroke-width="4" stroke-dasharray="10 10" opacity=".7"></path>${beads}<circle cx="${pos.x}" cy="${pos.y}" r="15" fill="#f3c969" stroke="#fff2bd" stroke-width="4"></circle><text x="${pos.x+22}" y="${pos.y-12}" fill="#f3eada" font-size="18">${label}</text></g>`;
-}
-function transportVisual(u){
-  const visual=[],membrane=`<path d="M865 100V560" stroke="#f0c77d" stroke-width="12" stroke-dasharray="3 10" stroke-linecap="round"></path>`;
-  let label="";
-  if(u<.28){
-    const local=span(u,.1,.28);
-    for(let i=0;i<7;i++){const q=fract(2.4*local+i/7);visual.push(dot(lerp(925,812,q),178+i*48,6,"#f3c969",.25+.7*Math.sin(Math.PI*q)));}
-    visual.push(`<path d="M925 520H812" stroke="#f3c969" stroke-width="3" stroke-dasharray="7 8"></path><text x="795" y="548" fill="#f3eada" font-size="17">بدون پروتئین و بدون ATP</text>`);
-    label="پخش ساده · مولکول خنثی کوچک";
-  }else if(u<.48){
-    const local=span(u,.28,.48),open=8+12*Math.sin(Math.PI*local);
-    visual.push(`<path d="M843 244Q${865-open} 306 843 373M887 244Q${865+open} 306 887 373" fill="none" stroke="#84bfd6" stroke-width="15" stroke-linecap="round"></path>`);
-    for(let i=0;i<6;i++){const q=fract(3*local+i/6);visual.push(dot(lerp(925,810,q),306+8*Math.sin((q+i)*Math.PI*2),6,"#b9a5ff",.3+.7*Math.sin(Math.PI*q)));}
-    label="کانال یونی · حرکت در امتداد گرادیان الکتروشیمیایی";
-  }else if(u<.68){
-    const local=span(u,.48,.68),openRight=Math.sin(local*Math.PI*4)>0;
-    visual.push(`<path d="M846 258Q${openRight?902:865} 318 846 382M884 258Q${openRight?865:828} 318 884 382" fill="#2a5d76" fill-opacity=".65" stroke="#53dccb" stroke-width="8" stroke-linecap="round"></path>`);
-    for(let i=0;i<4;i++){const q=fract(2*local+i/4);visual.push(dot(lerp(920,812,q),318+10*Math.sin((q+i)*Math.PI*2),8,"#8de4ae",.3+.7*Math.sin(Math.PI*q)));}
-    label="انتقال تسهیل‌شده · حامل اشباع‌پذیر و برگشت‌پذیر";
-  }else if(u<.94){
-    const pump=fract(2*span(u,.68,.94)),sodium=pump<.6,local=sodium?pump/.6:(pump-.6)/.4,count=sodium?3:2;
-    visual.push(`<rect x="839" y="258" width="52" height="118" rx="22" fill="#2a5d76" stroke="#84bfd6" stroke-width="4"></rect>`);
-    for(let i=0;i<count;i++){
-      const q=fract(local+i/count),x=sodium?lerp(820,916,q):lerp(916,820,q);
-      visual.push(dot(x,302+i*26,7,sodium?"#b9a5ff":"#53dccb",.35+.65*Math.sin(Math.PI*q)));
-    }
-    visual.push(`<text x="786" y="407" fill="#f3c969" font-size="17">۱ ATP / چرخه</text>`);
-    label=sodium?"پمپ Na⁺/K⁺ · ۳ Na⁺ به بیرون":"پمپ Na⁺/K⁺ · ۲ K⁺ به درون";
-  }else{
-    visual.push(`<path d="M925 210H812" stroke="#f3c969" stroke-width="4" stroke-dasharray="8 7"></path><text x="758" y="205" fill="#f3eada" font-size="16">پخش ساده ← غیرفعال</text><path d="M925 315H812" stroke="#b9a5ff" stroke-width="4" stroke-dasharray="8 7"></path><rect x="849" y="284" width="32" height="62" rx="14" fill="#2a5d76" stroke="#84bfd6" stroke-width="3"></rect><text x="744" y="310" fill="#f3eada" font-size="16">کانال/حامل ← غیرفعال</text><path d="M812 430H925M925 455H812" stroke="#53dccb" stroke-width="4" stroke-dasharray="8 7"></path><text x="747" y="420" fill="#f3eada" font-size="16">پمپ ⇄ فعال + ATP</text>`);
-    label="مقایسهٔ انتقال غیرفعال، تسهیل‌شده و فعال";
-  }
-  return `<g aria-label="برش شماتیک انتقال غشایی">${membrane}${visual.join("")}<text x="785" y="125" fill="#f3eada" font-size="17">بیرون سلول</text><text x="785" y="590" fill="#a9c3c4" font-size="17">${label}</text></g>`;
-}
-function endocytosisVisual(u){
-  const pit={x:870,y:228},endo={x:820,y:270},lyso={x:800,y:405},outside={x:930,y:205};
-  let cargo;
-  if(u<.28)cargo=qbez(outside,{x:900,y:205},pit,span(u,.02,.28));
-  else if(u<.48)cargo=qbez(pit,{x:850,y:245},endo,span(u,.28,.48));
-  else cargo=qbez(endo,{x:820,y:340},lyso,span(u,.56,.88));
-  let receptor;
-  if(u<.28)receptor=pit;
-  else if(u<.5)receptor=qbez(pit,{x:850,y:245},endo,span(u,.28,.48));
-  else receptor=qbez(endo,{x:902,y:274},{x:872,y:150},span(u,.54,.76));
-  const pitDepth=34*span(u,.08,.24)*(1-span(u,.28,.34));
-  const salvage=Array.from({length:8},(_,i)=>{const q=span(u,.87+i*.004,.98),a=i*.79,r=8+55*q;return dot(lyso.x+r*Math.cos(a),lyso.y+r*Math.sin(a),4,"#8de4ae",q>0?Math.sin(Math.PI*q):0);}).join("");
-  return `<g aria-label="اندوسیتوز شبیه LDL"><path d="M870 130Q${870-pitDepth} 228 870 330" fill="none" stroke="#f0c77d" stroke-width="10" stroke-dasharray="3 9"></path><path d="M930 205Q870 228 820 270Q820 340 800 405" fill="none" stroke="#d7bd8e" stroke-width="3" stroke-dasharray="8 9"></path><path d="M820 270Q902 274 872 150" fill="none" stroke="#53dccb" stroke-width="4" stroke-dasharray="7 7"></path>${dot(cargo.x,cargo.y,11,"#ff7d72",1)}<rect x="${receptor.x-7}" y="${receptor.y-7}" width="14" height="14" rx="3" fill="#53dccb" stroke="#d8fff8" stroke-width="3" transform="rotate(45 ${receptor.x} ${receptor.y})"></rect>${salvage}<text x="754" y="145" fill="#53dccb" font-size="16">بازگشت گیرنده به غشا</text><text x="760" y="448" fill="#f3eada" font-size="17">تجزیه و بازیافت واحدهای کوچک</text></g>`;
-}
-function atpVisual(u){
-  const protons=[],electrons=[],pumpSites=[654,681,708];
-  for(let i=0;i<9;i++){
-    const q=fract(3*u+i/9),site=pumpSites[i%3];
-    protons.push(dot(site+5*Math.sin((q+i)*Math.PI*2),lerp(470,400,smooth(q)),4.5,"#53dccb",.35+.65*Math.sin(Math.PI*q)));
-  }
-  for(let i=0;i<4;i++){
-    const q=fract(4*u+i/4);
-    protons.push(dot(720+5*Math.sin((q+i)*Math.PI*2),lerp(512,462,smooth(q)),4.5,"#b9a5ff",.35+.65*Math.sin(Math.PI*q)));
-  }
-  for(let i=0;i<5;i++){
-    const q=fract(2*u+i/5);
-    electrons.push(dot(lerp(641,718,q),424+4*Math.sin((q+i)*Math.PI*2),3.5,"#f3c969",.3+.7*Math.sin(Math.PI*q)));
-  }
-  const rotor=360*4*u,atp=fract(3*u);
-  return `<g aria-label="فسفریلاسیون اکسیداتیو شماتیک"><path d="M642 418c35-28 91-19 102 15 11 33-17 73-65 73-50 0-79-58-37-88Z" fill="none" stroke="#ffd7a8" stroke-width="4"></path><path d="M646 430C661 412 671 456 687 431S716 463 738 439M647 474C665 452 676 496 696 469S720 488 733 475" fill="none" stroke="#7e3348" stroke-width="6" stroke-linecap="round"></path>${pumpSites.map((x,i)=>`<rect x="${x-8}" y="411" width="16" height="27" rx="5" fill="#2a5d76" stroke="#84bfd6" stroke-width="3"></rect><text x="${x}" y="405" text-anchor="middle" fill="#f3eada" font-size="12">${["I","III","IV"][i]}</text>`).join("")}${electrons.join("")}${protons.join("")}<path d="M720 507V482" stroke="#fff2bd" stroke-width="7" stroke-linecap="round"></path><g transform="translate(720 472) rotate(${rotor})"><circle r="15" fill="#2a5d76" stroke="#fff2bd" stroke-width="4"></circle><path d="M-9 0H9M0-9V9" stroke="#fff2bd" stroke-width="3" stroke-linecap="round"></path></g><text x="604" y="384" fill="#f3eada" font-size="15">I، III، IV: H⁺ → فضای بین‌غشایی</text><text x="735" y="408" fill="#f3c969" font-size="14">O₂ → H₂O</text><text x="602" y="548" fill="#f3c969" font-size="17" opacity="${.5+.5*Math.sin(Math.PI*atp)}">V: H⁺ → ماتریکس · ADP + Pi → ATP</text></g>`;
-}
-
 function updateSimulationVisual(){
   const scenario=SCENARIOS[state.scenario],u=fract(state.simTime/scenario.period);
-  qs("#particleLayer").innerHTML=state.scenario==="protein"?proteinVisual(u):state.scenario==="transport"?transportVisual(u):state.scenario==="endocytosis"?endocytosisVisual(u):atpVisual(u);
+  const spotlight=state.playing?SCENARIO_PROCESS[state.scenario]:null;
+  // One innerHTML write per frame: faint route map underneath, cargo on top.
+  qs("#particleLayer").innerHTML=
+    renderRoutes(simulation.graph.edges,{spotlight})+renderAgents(simulation.agents,{spotlight});
   const mito=qs("#mitochondrionMotion");
-  if(mito)mito.setAttribute("transform",`translate(0 ${Math.sin(u*Math.PI*2)*3}) rotate(${Math.sin(u*Math.PI*2)*1.4} 686 458)`);
+  if(mito&&!reducedMotion.matches)mito.setAttribute("transform",`translate(0 ${Math.sin(u*Math.PI*2)*3}) rotate(${Math.sin(u*Math.PI*2)*1.4} 686 458)`);
   qs('[data-testid="sim-scrubber"]').max=String(scenario.period);
   qs('[data-testid="sim-scrubber"]').value=String(state.simTime);
   qs('[data-testid="sim-time"]').textContent=formatTime(state.simTime);
-  const processLabel=`${scenario.fa} · ${milestoneFor(scenario,u)} · زمان روایت آموزشی`;
+  const alive=simulation.agents.length;
+  const focus=spotlight?`تمرکز: ${PROCESS_LABELS[spotlight]}`:"همهٔ مسیرها";
+  const processLabel=`${scenario.fa} · ${milestoneFor(scenario,u)} · ${focus} · ${faNum(alive)} محموله در حرکت`;
   if(processLabel!==lastProcessLabel){qs("#processLabel").textContent=processLabel;lastProcessLabel=processLabel;}
   updateRoot();
 }
@@ -437,14 +382,27 @@ function exitQuiz(restore=true,focusExit=true){
 
 function animationFrame(now){
   const dt=Math.min(.12,Math.max(0,(now-lastFrame)/1000));lastFrame=now;
-  let simChanged=false,viewChanged=false;
-  if(state.playing){state.simTime=(state.simTime+dt*state.speed)%SCENARIOS[state.scenario].period;simChanged=true;}
+  let viewChanged=false;
+  // The cell is alive whether or not the narration is playing. Speed applies to
+  // the engine too, so 4x genuinely runs the cell faster.
+  const engineRan=engineShouldRun()&&simulation.tick(dt,state.speed)&&true;
+  if(state.playing)state.simTime=(state.simTime+dt*state.speed)%SCENARIOS[state.scenario].period;
   if(state.autoRotate&&!state.modal&&!quiz?.active){state.rotation=(state.rotation+dt*5)%360;viewChanged=true;}
-  if(simChanged)updateSimulationVisual();
+  if(engineRan||state.playing)updateSimulationVisual();
   if(viewChanged)updateWorld();
-  if((simChanged||viewChanged)&&now-lastPersist>1800){persist();lastPersist=now;}
+  if(state.playing&&now-lastPersist>1800){persist();lastPersist=now;}
   requestAnimationFrame(animationFrame);
 }
+
+// Stop the engine when the tab is hidden so a backgrounded page costs nothing,
+// and repaint immediately on return.
+document.addEventListener("visibilitychange",()=>{
+  lastFrame=performance.now();
+  if(!document.hidden)updateSimulationVisual();
+});
+// Under prefers-reduced-motion the engine does not tick, but agents are still
+// drawn where they stand — the cell reads as populated rather than empty.
+reducedMotion.addEventListener("change",()=>updateSimulationVisual());
 
 function setNav(name){
   qsa("[data-testid^='nav-']").forEach(button=>{
